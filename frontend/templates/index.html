@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSWATCH – System Resource Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+            <div class="sidebar-header">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">SYSWATCH</span>
+                    <span class="brand-tagline">OS Resource Monitor</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-section-label">Monitoring</span>
+                <button type="button" class="nav-item active" data-view="overview">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                        <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                        <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                    </svg>
+                    <span>Overview</span>
+                </button>
+                <button type="button" class="nav-item" data-view="processes">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                        <line x1="8" y1="9" x2="16" y2="9"></line>
+                        <line x1="8" y1="13" x2="16" y2="13"></line>
+                        <line x1="8" y1="17" x2="13" y2="17"></line>
+                    </svg>
+                    <span>Processes</span>
+                    <span class="nav-badge" id="nav-process-count">--</span>
+                </button>
+                <button type="button" class="nav-item" data-view="resources">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                    </svg>
+                    <span>Resource Details</span>
+                </button>
+
+                <span class="nav-section-label">Documentation &amp; QA</span>
+                <button type="button" class="nav-item" data-view="internal">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Internal Working</span>
+                </button>
+                <button type="button" class="nav-item" data-view="tests">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 11l3 3L22 4"></path>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    <span>Test Results</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="polling-indicator">
+                    <span class="pulse-dot" id="poll-dot"></span>
+                    <span>Live Polling: <strong>2.0s</strong></span>
+                </div>
+                <div class="host-mini" id="sidebar-host">Host: --</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-container">
+            <!-- Top Navigation Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle sidebar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="topbar-title-group">
+                        <div class="topbar-logo">
+                            <span class="logo-accent">SYS</span>WATCH
+                            <span class="logo-divider">|</span>
+                            <span class="logo-subtitle">System Resource Monitor</span>
+                        </div>
+                        <span class="view-breadcrumb" id="current-view-title">Overview</span>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="status-pill connecting" id="system-status-pill" role="status" aria-live="polite">
+                        <span class="status-dot"></span>
+                        <span id="system-status-text">Connecting...</span>
+                    </div>
+                    <div class="clock-box" aria-label="Current date and time">
+                        <span class="clock-date" id="current-date">--</span>
+                        <span class="clock-time" id="current-time">--:--:--</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dynamic Banners: API Error & Resource Threshold Alerts -->
+            <div class="banner-stack" id="banner-stack">
+                <div class="alert-banner error hidden" id="api-error-banner" role="alert">
+                    <div class="alert-icon">!</div>
+                    <div class="alert-content">
+                        <strong>API Connection Error</strong>
+                        <span id="api-error-message">Unable to reach backend endpoints.</span>
+                    </div>
+                    <button type="button" class="btn-retry" id="retry-fetch-btn">Retry Now</button>
+                </div>
+
+                <div class="alert-banner warning hidden" id="resource-alert-banner" role="alert">
+                    <div class="alert-icon">!</div>
+                    <div class="alert-content">
+                        <strong>Resource Threshold Warning (&gt; 80%)</strong>
+                        <span id="resource-alert-message"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Views -->
+            <main class="content-area">
+                <!-- VIEW 1: OVERVIEW -->
+                <section class="view-section active" id="view-overview" aria-label="Overview">
+                    <!-- 4 Primary Resource Cards -->
+                    <div class="kpi-grid">
+                        <!-- CPU Card -->
+                        <article class="panel kpi-card" id="card-cpu">
+                            <div class="kpi-header">
+                                <div class="kpi-title-wrap">
+                                    <span class="kpi-icon cyan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                                            <rect x="9" y="9" width="6" height="6"></rect>
+                                            <line x1="9" y1="1" x2="9" y2="4"></line>
+                                            <line x1="15" y1="1" x2="15" y2="4"></line>
+                                            <line x1="9" y1="20" x2="9" y2="23"></line>
+                                            <line x1="15" y1="20" x2="15" y2="23"></line>
+                                            <line x1="20" y1="9" x2="23" y2="9"></line>
+                                            <line x1="20" y1="14" x2="23" y2="14"></line>
+                                            <line x1="1" y1="9" x2="4" y2="9"></line>
+                                            <line x1="1" y1="14" x2="4" y2="14"></line>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <h3>CPU Utilization</h3>
+                                        <span class="kpi-sub" id="cpu-cores-sub">-- cores</span>
+                                    </div>
+                                </div>
+                                <span class="kpi-badge" id="cpu-alert-badge">NORMAL</span>
+                            </div>
+                            <div class="kpi-value-row">
+                                <span class="kpi-value" id="cpu-percent-val">--</span>
+                                <span class="kpi-unit">%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill cyan" id="cpu-progress-bar" style="width: 0%;"></div>
+                            </div>
+                            <div class="kpi-footer">
+                                <span>Clock: <strong id="cpu-freq-val">--</strong></span>
+                                <span>Threads: <strong id="cpu-threads-val">--</strong></span>
+                            </div>
+                        </article>
+
+                        <!-- RAM Card -->
+                        <article class="panel kpi-card" id="card-ram">
+                            <div class="kpi-header">
+                                <div class="kpi-title-wrap">
+                                    <span class="kpi-icon teal">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                                            <line x1="6" y1="10" x2="6" y2="14"></line>
+                                            <line x1="10" y1="10" x2="10" y2="14"></line>
+                                            <line x1="14" y1="10" x2="14" y2="14"></line>
+                                            <line x1="18" y1="10" x2="18" y2="14"></line>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <h3>RAM Utilization</h3>
+                                        <span class="kpi-sub" id="ram-total-sub">-- GB total</span>
+                                    </div>
+                                </div>
+                                <span class="kpi-badge" id="ram-alert-badge">NORMAL</span>
+                            </div>
+                            <div class="kpi-value-row">
+                                <span class="kpi-value" id="ram-percent-val">--</span>
+                                <span class="kpi-unit">%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill teal" id="ram-progress-bar" style="width: 0%;"></div>
+                            </div>
+                            <div class="kpi-footer">
+                                <span>Used: <strong id="ram-used-val">--</strong></span>
+                                <span>Available: <strong id="ram-avail-val">--</strong></span>
+                            </div>
+                        </article>
+
+                        <!-- Disk Card -->
+                        <article class="panel kpi-card" id="card-disk">
+                            <div class="kpi-header">
+                                <div class="kpi-title-wrap">
+                                    <span class="kpi-icon blue">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <h3>Disk Utilization</h3>
+                                        <span class="kpi-sub" id="disk-partitions-sub">-- volumes</span>
+                                    </div>
+                                </div>
+                                <span class="kpi-badge neutral" id="disk-status-badge">STORAGE</span>
+                            </div>
+                            <div class="kpi-value-row">
+                                <span class="kpi-value" id="disk-percent-val">--</span>
+                                <span class="kpi-unit">%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill blue" id="disk-progress-bar" style="width: 0%;"></div>
+                            </div>
+                            <div class="kpi-footer">
+                                <span>Used: <strong id="disk-used-val">--</strong></span>
+                                <span>Free: <strong id="disk-free-val">--</strong></span>
+                            </div>
+                        </article>
+
+                        <!-- Network Card -->
+                        <article class="panel kpi-card" id="card-network">
+                            <div class="kpi-header">
+                                <div class="kpi-title-wrap">
+                                    <span class="kpi-icon sky">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <h3>Network Activity</h3>
+                                        <span class="kpi-sub">Live Throughput</span>
+                                    </div>
+                                </div>
+                                <span class="kpi-badge neutral">I/O</span>
+                            </div>
+                            <div class="network-speeds">
+                                <div class="speed-item">
+                                    <span class="speed-label down">↓ Download</span>
+                                    <span class="speed-val" id="net-down-speed">--</span>
+                                </div>
+                                <div class="speed-item">
+                                    <span class="speed-label up">↑ Upload</span>
+                                    <span class="speed-val" id="net-up-speed">--</span>
+                                </div>
+                            </div>
+                            <div class="kpi-footer">
+                                <span>Recv: <strong id="net-recv-total">--</strong></span>
+                                <span>Sent: <strong id="net-sent-total">--</strong></span>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- Live Charts Row -->
+                    <div class="charts-grid">
+                        <article class="panel chart-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>CPU Usage History</h2>
+                                    <p class="panel-subtitle">Real-time CPU utilization sampled every 2 seconds</p>
+                                </div>
+                                <span class="live-tag cyan" id="cpu-chart-current">--%</span>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="cpuHistoryChart"></canvas>
+                                <div class="chart-fallback hidden" id="cpu-chart-fallback">Chart library unavailable.</div>
+                            </div>
+                        </article>
+
+                        <article class="panel chart-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>RAM Usage History</h2>
+                                    <p class="panel-subtitle">Real-time memory utilization sampled every 2 seconds</p>
+                                </div>
+                                <span class="live-tag teal" id="ram-chart-current">--%</span>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="ramHistoryChart"></canvas>
+                                <div class="chart-fallback hidden" id="ram-chart-fallback">Chart library unavailable.</div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- System Information & Overview Process Table -->
+                    <div class="overview-bottom-grid">
+                        <article class="panel sysinfo-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>System Information</h2>
+                                    <p class="panel-subtitle">Operating system and hardware profile</p>
+                                </div>
+                            </div>
+                            <dl class="sysinfo-list">
+                                <div class="sysinfo-row">
+                                    <dt>Operating System</dt>
+                                    <dd id="sys-os">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>OS Platform / Build</dt>
+                                    <dd id="sys-platform">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>Computer Name</dt>
+                                    <dd id="sys-hostname">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>Processor</dt>
+                                    <dd id="sys-processor">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>CPU Cores</dt>
+                                    <dd id="sys-cores">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>Architecture</dt>
+                                    <dd id="sys-arch">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>Python Runtime</dt>
+                                    <dd id="sys-python">--</dd>
+                                </div>
+                                <div class="sysinfo-row">
+                                    <dt>System Uptime</dt>
+                                    <dd id="sys-uptime">--</dd>
+                                </div>
+                            </dl>
+                        </article>
+
+                        <article class="panel process-preview-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Top Running Processes</h2>
+                                    <p class="panel-subtitle">Live snapshot ordered by CPU usage</p>
+                                </div>
+                                <button type="button" class="btn-link" data-jump-view="processes">View All Processes →</button>
+                            </div>
+                            <div class="table-scroll">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Process Name</th>
+                                            <th>PID</th>
+                                            <th>CPU %</th>
+                                            <th>Memory %</th>
+                                            <th>RSS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="overview-process-tbody">
+                                        <tr>
+                                            <td colspan="5" class="table-empty">Waiting for live process data...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: PROCESSES -->
+                <section class="view-section" id="view-processes" aria-label="Processes">
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <h2>Running Processes</h2>
+                                <p class="panel-subtitle">
+                                    Live Windows process table from <code>/api/processes</code>
+                                    · Total detected: <strong id="proc-total-count">--</strong>
+                                </p>
+                            </div>
+                            <div class="process-controls">
+                                <input
+                                    type="search"
+                                    id="proc-search-input"
+                                    class="control-input"
+                                    placeholder="Filter by name or PID..."
+                                    aria-label="Filter processes by name or PID"
+                                >
+                                <select id="proc-sort-select" class="control-select" aria-label="Sort processes">
+                                    <option value="cpu" selected>Sort: CPU %</option>
+                                    <option value="memory">Sort: Memory %</option>
+                                    <option value="pid">Sort: PID</option>
+                                    <option value="name">Sort: Name</option>
+                                </select>
+                                <select id="proc-limit-select" class="control-select" aria-label="Process limit">
+                                    <option value="15" selected>Show: 15</option>
+                                    <option value="30">Show: 30</option>
+                                    <option value="50">Show: 50</option>
+                                    <option value="0">Show: All</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Process Name</th>
+                                        <th>PID</th>
+                                        <th>Status</th>
+                                        <th>CPU Usage</th>
+                                        <th>Memory Usage</th>
+                                        <th>Memory (RSS)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="full-process-tbody">
+                                    <tr>
+                                        <td colspan="6" class="table-empty">Loading processes...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- VIEW 3: RESOURCE DETAILS -->
+                <section class="view-section" id="view-resources" aria-label="Resource Details">
+                    <div class="details-grid">
+                        <!-- Per-Core CPU Breakdown -->
+                        <article class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Per-Core CPU Utilization</h2>
+                                    <p class="panel-subtitle">Individual logical processor loads and frequency bounds</p>
+                                </div>
+                                <span class="live-tag cyan" id="details-freq-summary">-- MHz</span>
+                            </div>
+                            <div class="cores-grid" id="per-core-grid">
+                                <div class="table-empty">Waiting for CPU core telemetry...</div>
+                            </div>
+                        </article>
+
+                        <!-- Memory & Swap Breakdown -->
+                        <article class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Memory &amp; Swap Details</h2>
+                                    <p class="panel-subtitle">Physical RAM and virtual swap allocation</p>
+                                </div>
+                            </div>
+                            <dl class="sysinfo-list" id="memory-details-list">
+                                <div class="sysinfo-row"><dt>Total RAM</dt><dd id="det-ram-total">--</dd></div>
+                                <div class="sysinfo-row"><dt>Used RAM</dt><dd id="det-ram-used">--</dd></div>
+                                <div class="sysinfo-row"><dt>Available RAM</dt><dd id="det-ram-avail">--</dd></div>
+                                <div class="sysinfo-row"><dt>Free RAM</dt><dd id="det-ram-free">--</dd></div>
+                                <div class="sysinfo-row"><dt>Swap Total</dt><dd id="det-swap-total">--</dd></div>
+                                <div class="sysinfo-row"><dt>Swap Used</dt><dd id="det-swap-used">--</dd></div>
+                                <div class="sysinfo-row"><dt>Swap Utilization</dt><dd id="det-swap-percent">--</dd></div>
+                            </dl>
+                        </article>
+
+                        <!-- Storage Partitions -->
+                        <article class="panel span-full">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Disk Partitions &amp; I/O Counters</h2>
+                                    <p class="panel-subtitle">Mounted filesystems and cumulative block device throughput</p>
+                                </div>
+                            </div>
+                            <div class="table-scroll">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Device</th>
+                                            <th>Mountpoint</th>
+                                            <th>Filesystem</th>
+                                            <th>Used</th>
+                                            <th>Free</th>
+                                            <th>Total</th>
+                                            <th>Utilization</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="partitions-tbody">
+                                        <tr>
+                                            <td colspan="7" class="table-empty">Waiting for disk partition telemetry...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="sub-metrics-grid" id="disk-io-grid">
+                                <div class="sub-metric"><span class="sub-label">Read Count</span><strong id="io-read-count">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Write Count</span><strong id="io-write-count">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Data Read</span><strong id="io-read-mb">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Data Written</span><strong id="io-write-mb">--</strong></div>
+                            </div>
+                        </article>
+
+                        <!-- Network Counters -->
+                        <article class="panel span-full">
+                            <div class="panel-header">
+                                <div>
+                                    <h2>Network Interface Counters</h2>
+                                    <p class="panel-subtitle">Live rates and cumulative packet/error statistics</p>
+                                </div>
+                            </div>
+                            <div class="sub-metrics-grid">
+                                <div class="sub-metric"><span class="sub-label">Download Speed</span><strong id="det-net-down">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Upload Speed</span><strong id="det-net-up">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Total Received</span><strong id="det-net-recv">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Total Sent</span><strong id="det-net-sent">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Packets Recv</span><strong id="det-pkt-recv">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Packets Sent</span><strong id="det-pkt-sent">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Errors (In / Out)</span><strong id="det-net-errors">--</strong></div>
+                                <div class="sub-metric"><span class="sub-label">Drops (In / Out)</span><strong id="det-net-drops">--</strong></div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 4: INTERNAL WORKING -->
+                <section class="view-section" id="view-internal" aria-label="Internal Working">
+                    <!-- Scope Distinction Notice -->
+                    <div class="info-callout">
+                        <div class="info-callout-badge">ACTUAL IMPLEMENTATION + OS THEORY</div>
+                        <p>
+                            This page documents the exact implemented architecture in
+                            <code>backend/monitor.py</code>, <code>backend/app.py</code>, and
+                            <code>frontend/static/js/script.js</code>, clearly separated from
+                            underlying theoretical Operating Systems concepts. SYSWATCH is a
+                            <strong>read-only monitor</strong> (it observes metrics and does not kill or modify processes).
+                        </p>
+                    </div>
+
+                    <!-- 1. SYSTEM ARCHITECTURE -->
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <span class="section-num">01 · SYSTEM ARCHITECTURE</span>
+                                <h2>End-to-End Telemetry Pipeline</h2>
+                                <p class="panel-subtitle">Click any stage in the pipeline to inspect its exact role in SYSWATCH</p>
+                            </div>
+                            <span class="impl-tag">Implemented Pipeline</span>
+                        </div>
+
+                        <div class="pipeline-track" id="arch-pipeline" role="tablist" aria-label="System Architecture Stages">
+                            <button type="button" class="pipeline-node active" data-arch-stage="windows" role="tab" aria-selected="true">
+                                <span class="node-step">Stage 1</span>
+                                <strong>Windows OS</strong>
+                                <span class="node-sub">Win32 &amp; PDH</span>
+                            </button>
+                            <span class="pipeline-arrow" aria-hidden="true">→</span>
+                            <button type="button" class="pipeline-node" data-arch-stage="psutil" role="tab" aria-selected="false">
+                                <span class="node-step">Stage 2</span>
+                                <strong>Psutil</strong>
+                                <span class="node-sub">C Extension</span>
+                            </button>
+                            <span class="pipeline-arrow" aria-hidden="true">→</span>
+                            <button type="button" class="pipeline-node" data-arch-stage="monitor" role="tab" aria-selected="false">
+                                <span class="node-step">Stage 3</span>
+                                <strong>monitor.py</strong>
+                                <span class="node-sub">Collectors</span>
+                            </button>
+                            <span class="pipeline-arrow" aria-hidden="true">→</span>
+                            <button type="button" class="pipeline-node" data-arch-stage="flask" role="tab" aria-selected="false">
+                                <span class="node-step">Stage 4</span>
+                                <strong>Flask app.py</strong>
+                                <span class="node-sub">REST Server</span>
+                            </button>
+                            <span class="pipeline-arrow" aria-hidden="true">→</span>
+                            <button type="button" class="pipeline-node" data-arch-stage="json" role="tab" aria-selected="false">
+                                <span class="node-step">Stage 5</span>
+                                <strong>JSON API</strong>
+                                <span class="node-sub">HTTP Payload</span>
+                            </button>
+                            <span class="pipeline-arrow" aria-hidden="true">→</span>
+                            <button type="button" class="pipeline-node" data-arch-stage="fetch" role="tab" aria-selected="false">
+                                <span class="node-step">Stage 6</span>
+                                <strong>JS fetch()</strong>
+                                <span class="node-sub">2s Polling</span>
+                            </button>
+                            <span class="pipeline-arrow" aria-hidden="true">→</span>
+                            <button type="button" class="pipeline-node" data-arch-stage="dashboard" role="tab" aria-selected="false">
+                                <span class="node-step">Stage 7</span>
+                                <strong>Dashboard</strong>
+                                <span class="node-sub">DOM &amp; Charts</span>
+                            </button>
+                        </div>
+
+                        <div class="stage-detail-card" id="arch-stage-detail">
+                            <div class="stage-detail-top">
+                                <span class="arch-badge" id="arch-detail-badge">OS Kernel Layer</span>
+                                <code id="arch-detail-file">Windows Kernel / Win32 APIs</code>
+                            </div>
+                            <h3 id="arch-detail-title">1. Windows Operating System</h3>
+                            <p id="arch-detail-desc">
+                                The Windows kernel maintains live hardware and process accounting structures—CPU
+                                execution times, physical memory page frames, NTFS volume space, network adapter
+                                byte/packet counters, and process descriptors—exposed through Win32 and Performance Data Helper (PDH) APIs.
+                            </p>
+                        </div>
+                    </article>
+
+                    <!-- 2. MONITORING ENGINE -->
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <span class="section-num">02 · MONITORING ENGINE</span>
+                                <h2>How <code>backend/monitor.py</code> Collects Real Metrics via Psutil</h2>
+                                <p class="panel-subtitle">Select a subsystem to inspect the actual Psutil calls, calculations, and error handling</p>
+                            </div>
+                            <span class="impl-tag">Implemented in monitor.py</span>
+                        </div>
+
+                        <div class="engine-tabs" role="tablist" aria-label="Monitoring Engine Subsystems">
+                            <button type="button" class="engine-tab active" data-engine-tab="cpu" role="tab" aria-selected="true">CPU Utilization</button>
+                            <button type="button" class="engine-tab" data-engine-tab="ram" role="tab" aria-selected="false">RAM Usage</button>
+                            <button type="button" class="engine-tab" data-engine-tab="disk" role="tab" aria-selected="false">Disk &amp; I/O</button>
+                            <button type="button" class="engine-tab" data-engine-tab="network" role="tab" aria-selected="false">Network Counters</button>
+                            <button type="button" class="engine-tab" data-engine-tab="processes" role="tab" aria-selected="false">Process Info</button>
+                        </div>
+
+                        <div class="engine-detail-grid" id="engine-detail-panel">
+                            <div class="engine-info-box">
+                                <div class="engine-meta-row">
+                                    <span class="sub-label">Collector Function</span>
+                                    <code id="eng-func-name">get_cpu_info(interval=0.1)</code>
+                                </div>
+                                <div class="engine-meta-row">
+                                    <span class="sub-label">Psutil Calls</span>
+                                    <code id="eng-psutil-calls">cpu_percent(), cpu_count(), cpu_freq()</code>
+                                </div>
+                                <p id="eng-mechanism">
+                                    Primes per-core counters with <code>cpu_percent(interval=None, percpu=True)</code> right
+                                    before calling <code>cpu_percent(interval=0.1)</code>, ensuring both system-wide and
+                                    per-core utilization measure the same 100 ms window. Reads physical/logical core counts and MHz frequency.
+                                </p>
+                            </div>
+                            <div class="engine-info-box">
+                                <div class="engine-meta-row">
+                                    <span class="sub-label">Error &amp; Unavailable Handling</span>
+                                    <span class="status-chip pass">Graceful Fallback</span>
+                                </div>
+                                <p id="eng-error-handling">
+                                    Wraps each call in <code>_PSUTIL_SAFE_ERRORS</code> (<code>psutil.Error</code>,
+                                    <code>PermissionError</code>, <code>OSError</code>, <code>RuntimeError</code>).
+                                    If clock frequency is unavailable, <code>frequency_mhz</code> fields return <code>None</code>.
+                                </p>
+                                <div class="engine-live-reading">
+                                    <span class="sub-label">Latest Live Reading:</span>
+                                    <strong id="eng-live-sample">--</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 3. BACKEND PROCESSING & 4. FRONTEND COMMUNICATION -->
+                    <div class="details-grid">
+                        <article class="panel">
+                            <div class="panel-header wrap-header">
+                                <div>
+                                    <span class="section-num">03 · BACKEND PROCESSING</span>
+                                    <h2><code>monitor.py</code> &amp; Flask <code>app.py</code></h2>
+                                    <p class="panel-subtitle">Separation between OS metric collection and HTTP API routing</p>
+                                </div>
+                                <span class="impl-tag">Implemented in app.py</span>
+                            </div>
+
+                            <ol class="numbered-list">
+                                <li>
+                                    <strong>Modular Collectors (<code>backend/monitor.py</code>)</strong>
+                                    <p>Exposes <code>get_cpu_info()</code>, <code>get_memory_info()</code>, <code>get_disk_info()</code>, <code>get_network_info()</code>, <code>get_process_info()</code>, and <code>get_system_info()</code> without HTTP dependencies.</p>
+                                </li>
+                                <li>
+                                    <strong>Flask Application Setup (<code>backend/app.py</code>)</strong>
+                                    <p>Configures <code>template_folder</code> (<code>frontend/templates</code>) and <code>static_folder</code> (<code>frontend/static</code>) relative to <code>app.py</code>, and binds strictly to localhost (<code>127.0.0.1:5000</code>).</p>
+                                </li>
+                                <li>
+                                    <strong>REST Endpoints &amp; Validation</strong>
+                                    <p>Routes <code>GET /</code> to <code>index.html</code>, exposes <code>/api/stats</code>, <code>/api/processes</code> (validating <code>limit</code> &amp; <code>sort_by</code>), <code>/api/system-info</code>, and <code>/api/health</code>, and returns structured JSON errors for <code>400/404/405/500</code>.</p>
+                                </li>
+                            </ol>
+
+                            <div class="json-inspector">
+                                <div class="json-inspector-bar">
+                                    <span>Inspect Live Backend Response:</span>
+                                    <div class="inspector-btns">
+                                        <button type="button" class="btn-chip active" data-inspect-api="/api/health">/api/health</button>
+                                        <button type="button" class="btn-chip" data-inspect-api="/api/system-info">/api/system-info</button>
+                                        <button type="button" class="btn-chip" data-inspect-api="/api/stats">/api/stats</button>
+                                        <button type="button" class="btn-chip" data-inspect-api="/api/processes?limit=3">/api/processes</button>
+                                    </div>
+                                </div>
+                                <pre class="json-preview" id="internal-json-preview">Select an endpoint above to inspect its live JSON response...</pre>
+                            </div>
+                        </article>
+
+                        <article class="panel">
+                            <div class="panel-header wrap-header">
+                                <div>
+                                    <span class="section-num">04 · FRONTEND COMMUNICATION</span>
+                                    <h2>HTTP GET, <code>fetch()</code> &amp; 2-Second Polling</h2>
+                                    <p class="panel-subtitle">How <code>frontend/static/js/script.js</code> stays synchronized with Flask</p>
+                                </div>
+                                <span class="impl-tag">Implemented in script.js</span>
+                            </div>
+
+                            <ol class="numbered-list">
+                                <li>
+                                    <strong>HTTP <code>GET</code> via Browser <code>fetch()</code></strong>
+                                    <p><code>fetchJson(url)</code> sends same-origin <code>GET</code> requests with <code>Accept: application/json</code> and <code>cache: "no-store"</code> so stale browser responses are never reused.</p>
+                                </li>
+                                <li>
+                                    <strong>Concurrent Cycle (<code>Promise.all</code>)</strong>
+                                    <p><code>pollAllMetrics()</code> requests <code>/api/stats</code>, <code>/api/processes</code>, and <code>/api/system-info</code> in parallel, protected by an <code>isPolling</code> flag to prevent overlapping requests.</p>
+                                </li>
+                                <li>
+                                    <strong>JSON Parsing &amp; Error Visibility</strong>
+                                    <p>Checks <code>response.ok</code> and parses JSON. Any connection drop or HTTP error activates <code>#api-error-banner</code> and sets the topbar status to <code>API Disconnected</code>.</p>
+                                </li>
+                                <li>
+                                    <strong>2-Second Refresh &amp; Live Charts</strong>
+                                    <p><code>scheduleNextPoll()</code> schedules the next cycle every <code>POLL_INTERVAL_MS = 2000</code> ms, updating KPI cards, appending up to 30 real samples to Chart.js, and evaluating the <code>&gt; 80%</code> CPU/RAM alert rule.</p>
+                                </li>
+                            </ol>
+                        </article>
+                    </div>
+
+                    <!-- 5. PROCESS MANAGEMENT -->
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <span class="section-num">05 · PROCESS MANAGEMENT</span>
+                                <h2>How SYSWATCH Inspects Running Processes</h2>
+                                <p class="panel-subtitle">Implemented telemetry fields in <code>get_process_info()</code> and <code>/api/processes</code></p>
+                            </div>
+                            <span class="impl-tag">Read-Only Observation</span>
+                        </div>
+
+                        <div class="proc-concept-grid">
+                            <div class="proc-concept-card">
+                                <span class="concept-label">PID (Process Identifier)</span>
+                                <p>Unique integer assigned by the Windows kernel to identify each running process instance. SYSWATCH reads <code>pid</code> via <code>psutil.process_iter()</code> and excludes PID <code>0</code> (System Idle Process) by default so active programs remain visible.</p>
+                            </div>
+                            <div class="proc-concept-card">
+                                <span class="concept-label">Process Name &amp; Status</span>
+                                <p>Reads executable name (<code>name</code>) and execution state (<code>status</code>, e.g. <code>running</code>). Protected Windows services that raise <code>AccessDenied</code> or processes that exit mid-scan (<code>NoSuchProcess</code>) are safely skipped.</p>
+                            </div>
+                            <div class="proc-concept-card">
+                                <span class="concept-label">CPU Usage (%)</span>
+                                <p>First invocation primes <code>proc.cpu_percent(interval=None)</code> across active processes and waits <code>0.1s</code> so initial CPU percentages reflect actual CPU time consumed rather than Psutil's initial <code>0.0</code> baseline.</p>
+                            </div>
+                            <div class="proc-concept-card">
+                                <span class="concept-label">Memory Usage (% &amp; RSS)</span>
+                                <p>Collects <code>memory_percent</code> (share of physical RAM) and <code>memory_info.rss</code> (Resident Set Size in bytes, converted to <code>memory_rss_mb</code>) representing physical RAM pages held by the process.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 6. OPERATING SYSTEM CONCEPTS -->
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <span class="section-num">06 · OPERATING SYSTEM CONCEPTS</span>
+                                <h2>OS Theory vs. SYSWATCH Implementation</h2>
+                                <p class="panel-subtitle">Connecting classroom Operating Systems principles to what this application actually observes</p>
+                            </div>
+                            <span class="theory-tag">Theory &amp; Mapping</span>
+                        </div>
+
+                        <div class="os-concepts-grid">
+                            <div class="os-card">
+                                <div class="os-card-head">
+                                    <h3>Process Management</h3>
+                                    <span class="theory-pill">OS Theory</span>
+                                </div>
+                                <p>The OS kernel creates, schedules, and terminates processes using a <strong>Process Control Block (PCB)</strong> storing PID, registers, state, and accounting info.</p>
+                                <div class="os-mapping">
+                                    <strong>In SYSWATCH:</strong> Observes PCB metadata read-only (<code>pid</code>, <code>name</code>, <code>status</code>) via <code>get_process_info()</code>; does not create or kill processes.
+                                </div>
+                            </div>
+
+                            <div class="os-card">
+                                <div class="os-card-head">
+                                    <h3>Resource Allocation</h3>
+                                    <span class="theory-pill">OS Theory</span>
+                                </div>
+                                <p>The OS arbitrates finite CPU cores, RAM frames, disk blocks, and network I/O queues among concurrent applications to avoid starvation and deadlock.</p>
+                                <div class="os-mapping">
+                                    <strong>In SYSWATCH:</strong> Measures aggregate utilization across CPU, RAM, NTFS volumes, and NICs via <code>/api/stats</code> and flags CPU/RAM &gt; 80%.
+                                </div>
+                            </div>
+
+                            <div class="os-card">
+                                <div class="os-card-head">
+                                    <h3>CPU Scheduling</h3>
+                                    <span class="theory-pill">OS Theory</span>
+                                </div>
+                                <p>Schedulers multiplex threads onto physical/logical cores using priorities, ready queues, time slices (quanta), and preemptive context switches.</p>
+                                <div class="os-mapping">
+                                    <strong>In SYSWATCH:</strong> Does not control scheduling; samples the resulting per-core and per-process CPU time deltas using <code>cpu_percent()</code>.
+                                </div>
+                            </div>
+
+                            <div class="os-card">
+                                <div class="os-card-head">
+                                    <h3>Memory Management</h3>
+                                    <span class="theory-pill">OS Theory</span>
+                                </div>
+                                <p>Virtual memory maps process addresses to physical RAM frames via page tables, backing overflow pages with disk swap/pagefiles when RAM fills.</p>
+                                <div class="os-mapping">
+                                    <strong>In SYSWATCH:</strong> Reads physical RAM (<code>virtual_memory</code>), swap counters (<code>swap_memory</code>, returning <code>Unavailable</code> if PDH counters are disabled), and process RSS.
+                                </div>
+                            </div>
+
+                            <div class="os-card">
+                                <div class="os-card-head">
+                                    <h3>System Monitoring</h3>
+                                    <span class="theory-pill">OS Theory</span>
+                                </div>
+                                <p>Telemetry agents query kernel performance counters periodically, balancing observability resolution against measurement overhead (observer effect).</p>
+                                <div class="os-mapping">
+                                    <strong>In SYSWATCH:</strong> Polls every 2 seconds with short sampling windows and computes network/CPU rates from monotonic deltas.
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 7. LIVE DATA FLOW -->
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <span class="section-num">07 · LIVE DATA FLOW</span>
+                                <h2>Request Sequence: Dashboard → Windows OS → Dashboard</h2>
+                                <p class="panel-subtitle">Click "Trace Live Request" to execute a real <code>GET /api/stats</code> round trip and observe actual timing &amp; values</p>
+                            </div>
+                            <button type="button" class="btn-primary" id="trace-flow-btn">Trace Live Request</button>
+                        </div>
+
+                        <div class="trace-summary-bar" id="trace-summary-bar">
+                            <span>Last Trace: <strong id="trace-status-label">Ready — click "Trace Live Request"</strong></span>
+                            <span>Round-Trip Latency: <strong id="trace-latency-label">--</strong></span>
+                        </div>
+
+                        <ol class="flow-timeline" id="live-flow-timeline">
+                            <li class="flow-step">
+                                <span class="flow-num">1</span>
+                                <div class="flow-body">
+                                    <strong>Browser Timer Triggers Poll (<code>script.js</code>)</strong>
+                                    <p><code>pollAllMetrics()</code> dispatches <code>fetch("/api/stats", { cache: "no-store" })</code> over HTTP to <code>127.0.0.1:5000</code>.</p>
+                                    <span class="flow-live-val" id="flow-val-1">Awaiting trace...</span>
+                                </div>
+                            </li>
+                            <li class="flow-step">
+                                <span class="flow-num">2</span>
+                                <div class="flow-body">
+                                    <strong>Flask Route Dispatch (<code>app.py</code>)</strong>
+                                    <p><code>@app.route("/api/stats")</code> invokes <code>api_stats()</code>, which calls the four resource collectors in <code>monitor.py</code>.</p>
+                                    <span class="flow-live-val" id="flow-val-2">Route: GET /api/stats → api_stats()</span>
+                                </div>
+                            </li>
+                            <li class="flow-step">
+                                <span class="flow-num">3</span>
+                                <div class="flow-body">
+                                    <strong>Python Engine Reads Psutil (<code>monitor.py</code>)</strong>
+                                    <p><code>get_cpu_info()</code>, <code>get_memory_info()</code>, <code>get_disk_info()</code>, and <code>get_network_info()</code> query <code>psutil</code> and apply unit conversions &amp; exception guards.</p>
+                                    <span class="flow-live-val" id="flow-val-3">Collectors: CPU, Memory, Disk, Network</span>
+                                </div>
+                            </li>
+                            <li class="flow-step">
+                                <span class="flow-num">4</span>
+                                <div class="flow-body">
+                                    <strong>Windows OS Kernel &amp; Counters</strong>
+                                    <p><code>psutil</code>'s Windows C extension invokes Win32 APIs (<code>GetSystemTimes</code>, <code>GlobalMemoryStatusEx</code>, <code>GetDiskFreeSpaceExW</code>, IP Helper) to read real OS state.</p>
+                                    <span class="flow-live-val" id="flow-val-4">OS hardware &amp; kernel counters queried</span>
+                                </div>
+                            </li>
+                            <li class="flow-step">
+                                <span class="flow-num">5</span>
+                                <div class="flow-body">
+                                    <strong>JSON Serialization (<code>app.py</code>)</strong>
+                                    <p>Flask's <code>jsonify(payload)</code> serializes the collected dictionary with a UTC <code>timestamp</code> and returns HTTP <code>200 OK</code>.</p>
+                                    <span class="flow-live-val" id="flow-val-5">Awaiting HTTP response...</span>
+                                </div>
+                            </li>
+                            <li class="flow-step">
+                                <span class="flow-num">6</span>
+                                <div class="flow-body">
+                                    <strong>Client Parses &amp; Validates JSON (<code>script.js</code>)</strong>
+                                    <p><code>fetchJson()</code> verifies <code>response.ok</code>, parses JSON, clears any API error banner, and passes the payload to <code>renderStats()</code>.</p>
+                                    <span class="flow-live-val" id="flow-val-6">Awaiting parsed metrics...</span>
+                                </div>
+                            </li>
+                            <li class="flow-step">
+                                <span class="flow-num">7</span>
+                                <div class="flow-body">
+                                    <strong>Dashboard &amp; Chart.js Update</strong>
+                                    <p>Updates KPI cards, per-core bars, partition rows, Chart.js history graphs, and evaluates the <code>&gt; 80%</code> CPU/RAM alert condition.</p>
+                                    <span class="flow-live-val" id="flow-val-7">Awaiting UI render...</span>
+                                </div>
+                            </li>
+                        </ol>
+                    </article>
+                </section>
+
+                <!-- VIEW 5: TEST RESULTS -->
+                <section class="view-section" id="view-tests" aria-label="Test Results">
+                    <!-- Summary Metrics Strip -->
+                    <div class="test-summary-grid">
+                        <article class="panel test-stat-card">
+                            <span class="sub-label">Total Test Cases</span>
+                            <strong class="test-stat-num" id="tc-total-count">10</strong>
+                        </article>
+                        <article class="panel test-stat-card pass-card">
+                            <span class="sub-label">Verified PASS</span>
+                            <strong class="test-stat-num pass" id="tc-pass-count">0</strong>
+                        </article>
+                        <article class="panel test-stat-card fail-card">
+                            <span class="sub-label">Verified FAIL</span>
+                            <strong class="test-stat-num fail" id="tc-fail-count">0</strong>
+                        </article>
+                        <article class="panel test-stat-card pending-card">
+                            <span class="sub-label">Pending Execution</span>
+                            <strong class="test-stat-num pending" id="tc-pending-count">10</strong>
+                        </article>
+                    </div>
+
+                    <article class="panel">
+                        <div class="panel-header wrap-header">
+                            <div>
+                                <span class="section-num">VERIFICATION DASHBOARD</span>
+                                <h2>System Test Suite (10 Live Cases)</h2>
+                                <p class="panel-subtitle">
+                                    All test cases start as <strong>PENDING</strong> and are marked <strong>PASS</strong> or
+                                    <strong>FAIL</strong> only after live execution against the running Flask backend.
+                                </p>
+                            </div>
+                            <div class="test-actions-group">
+                                <span class="test-run-meta" id="test-suite-status">Status: Awaiting execution</span>
+                                <button type="button" class="btn-secondary" id="reset-tests-btn">Reset to Pending</button>
+                                <button type="button" class="btn-primary" id="run-tests-btn">Run Live Test Suite</button>
+                            </div>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table test-suite-table">
+                                <thead>
+                                    <tr>
+                                        <th>Test Case ID</th>
+                                        <th>Test Description</th>
+                                        <th>Expected Result</th>
+                                        <th>Actual Result</th>
+                                        <th>Test Status</th>
+                                        <th>Run</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="test-results-tbody">
+                                    <tr>
+                                        <td colspan="6" class="table-empty">Initializing test suite...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+</body>
+</html>
